@@ -1,7 +1,7 @@
 plugins {
     id 'maven-publish'
-    id 'fabric-loom' version '1.17.20'
-    id 'babric-loom-extension' version '1.16.1'
+    id "fabric-loom" version "1.19.4"
+    id "babric-loom-extension" version "1.19.1"
 }
 
 version = property("mod_version")
@@ -75,6 +75,14 @@ repositories {
     mavenCentral()
 }
 
+sourceSets {
+    stub {
+        java {
+            srcDir 'src/stub/java'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.glasslauncher:biny:${project.yarn_mappings}:v2"
@@ -141,7 +149,7 @@ dependencies {
 
     modRuntimeOnly("maven.modrinth:fast-stapi-intro:2.0.0-b1.7.3")
 
-    modCompileOnly("maven.modrinth:translated-legacy:2.1.0-b1.7.3")
+    compileOnly sourceSets.stub.output
 
 }
 

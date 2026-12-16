@@ -2,6 +2,7 @@ package farn.bookandquil.packet;
 
 import farn.bookandquil.BookAndQuill;
 import farn.bookandquil.util.MainUtil;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtList;
@@ -10,7 +11,6 @@ import net.minecraft.network.packet.Packet;
 import net.modificationstation.stationapi.api.entity.player.PlayerHelper;
 import net.modificationstation.stationapi.api.network.packet.ManagedPacket;
 import net.modificationstation.stationapi.api.network.packet.PacketType;
-import net.modificationstation.stationapi.api.util.SideUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.NotNull;
@@ -43,9 +43,8 @@ public class SigningBookC2SPacket extends Packet
     public void read(DataInputStream in) {
         try {
             slot = in.readInt();
-            title = in.readUTF();
-            list = new NbtList();
-            list.read(in);
+            title = Packet.readString(in, MainUtil.MAX_TITLE_LENGTH);
+            (list = new NbtList()).read(in);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -54,16 +53,9 @@ public class SigningBookC2SPacket extends Packet
     @Override
     public void write(DataOutputStream out) {
         try {
-            out.writeInt(slot);
-            out.writeUTF(title);
-            DataOutputStream outputStream = new DataOutputStream(out);
-            list.write(outputStream);
-            try {
-                outputStream.flush();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-            length = outputStream.size();
+            out.writeInt(this.slot);
+            Packet.writeString(this.title, out);
+            this.length = MainUtil.writeNbtList(out, list);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -71,23 +63,20 @@ public class SigningBookC2SPacket extends Packet
 
     @Override
     public int size() {
-        return length;
+        return 4 + this.title.length() + this.length;
     }
 
     @Override
     public void apply(NetworkHandler handler) {
-        SideUtil.run(
-                () -> {},
-                () -> handleServer(handler)
-        );
+        if(FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER)
+            handleServer(handler);
     }
 
     @Environment(EnvType.SERVER)
     public void handleServer(NetworkHandler handler) {
         PlayerEntity player = PlayerHelper.getPlayerFromPacketHandler(handler);
         ItemStack stack = player.inventory.getStack(slot);
-        if (stack != null && stack.itemId == BookAndQuill.BOOK_AND_QUILL.id
-                && MainUtil.validContent(list)) {
+        if (MainUtil.validBookAndQuill(stack, list)) {
             stack.getStationNbt().putString("author", player.name);
             stack.getStationNbt().putString("title", title);
             stack.getStationNbt().put("pages", list);

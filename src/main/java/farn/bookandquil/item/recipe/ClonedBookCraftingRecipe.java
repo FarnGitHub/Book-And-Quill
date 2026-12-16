@@ -8,25 +8,22 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.recipe.ShapelessRecipe;
 import net.modificationstation.stationapi.impl.item.StationNBTSetter;
 
+import java.util.Arrays;
 import java.util.List;
 
 public class ClonedBookCraftingRecipe extends ShapelessRecipe {
     public ClonedBookCraftingRecipe() {
-        super(
-              copiedBook(),
-              List.of(
-                      new ItemStack(BookAndQuill.WRITTEN_BOOK),
-                      new ItemStack(BookAndQuill.BOOK_AND_QUILL)
-              )
-        );
+        super(outputRecipe(),inputRecipe());
     }
 
+    @Override
     public boolean matches(CraftingInventory inv) {
-        return getOriginalBook(inv) != null;
+        return findNeededInput(inv) != null;
     }
 
+    @Override
     public ItemStack craft(CraftingInventory inv) {
-        ItemStack theBook = getOriginalBook(inv);
+        ItemStack theBook = findNeededInput(inv);
 
         if (theBook != null) {
             ItemStack stack = new ItemStack(BookAndQuill.WRITTEN_BOOK, 1);
@@ -38,7 +35,7 @@ public class ClonedBookCraftingRecipe extends ShapelessRecipe {
         }
     }
 
-    public static ItemStack getOriginalBook(CraftingInventory inv) {
+    public static ItemStack findNeededInput(CraftingInventory inv) {
         boolean hasWritableBook = false;
         ItemStack theBook = null;
 
@@ -63,9 +60,16 @@ public class ClonedBookCraftingRecipe extends ShapelessRecipe {
         return hasWritableBook ? theBook : null;
     }
 
-    private static ItemStack copiedBook() {
-        ItemStack stack = new ItemStack(BookAndQuill.WRITTEN_BOOK);
+    private static ItemStack outputRecipe() {
+        ItemStack stack = new ItemStack(BookAndQuill.WRITTEN_BOOK, 1);
         stack.getStationNbt().putBoolean("copy", true);
         return stack;
+    }
+
+    private static List<ItemStack> inputRecipe() {
+        return Arrays.asList(
+                new ItemStack(BookAndQuill.WRITTEN_BOOK),
+                new ItemStack(BookAndQuill.BOOK_AND_QUILL)
+        );
     }
 }

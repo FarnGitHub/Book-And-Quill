@@ -30,15 +30,6 @@ import java.util.Collections;
 import java.util.List;
 
 public abstract class BookScreen extends Screen implements BookScreenImpl {
-    public static final int IMAGE_WIDTH = 192;
-    public static final int IMAGE_HEIGHT = 192;
-    public static final int DOUBLE_IMAGE_WIDTH = 344;
-    public static final int MAX_CONTENT_BOUND = 118;
-    public static final int MAX_CHAR_PER_PAGE = 256;
-    public static final int MAX_PAGE = 100;
-    public static final int MAX_TITLE_LENGTH = 16;
-
-
     protected int centerX = 0;
     protected int doubleCenterX = 0;
     protected int centerY = 0;
@@ -135,7 +126,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     protected void newPage() {
-        if(this.pages != null && this.pages.size() < MAX_PAGE) {
+        if(this.pages != null && this.pages.size() < MainUtil.MAX_PAGE) {
             int increment = incrementBy(this.totalPages);
             for(int i = 0; i < increment; ++i)
                 this.pages.add(new NbtString(""));
@@ -202,7 +193,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
 
                 return;
             default:
-                if(this.title.length() < MAX_TITLE_LENGTH && TextUtils.charAllowed(character)) {
+                if(this.title.length() < MainUtil.MAX_TITLE_LENGTH && TextUtils.charAllowed(character)) {
                     this.title = this.title + character;
                     this.updateButton();
                     this.modified = true;
@@ -238,8 +229,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         this.cursorPos = MainUtil.clamp(this.cursorPos, 0, prevContent.length());
         String newContent = prevContent.substring(0, cursorPos) + text + prevContent.substring(cursorPos);
         this.cursorPos += text.length();
-        int contentHeight = TextUtils.splitsTotalHeight(newContent, MAX_CONTENT_BOUND);
-        if(contentHeight <= MAX_CONTENT_BOUND && newContent.length() < MAX_CHAR_PER_PAGE)
+        int contentHeight = TextUtils.splitsTotalHeight(newContent, MainUtil.MAX_CONTENT_BOUND);
+        if(contentHeight <= MainUtil.MAX_CONTENT_BOUND && newContent.length() < MainUtil.MAX_CHAR_PER_PAGE)
             this.setContent(focus, newContent);
     }
 
@@ -251,8 +242,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
             this.cursorPos = MainUtil.clamp(this.cursorPos, 0, prevContent.length());
             String newContent = prevContent.substring(0, cursorPos - 1) + prevContent.substring(cursorPos);
             this.cursorPos -= 1;
-            int contentHeight = TextUtils.splitsTotalHeight(newContent, MAX_CONTENT_BOUND);
-            if(contentHeight <= MAX_CONTENT_BOUND && newContent.length() < MAX_CHAR_PER_PAGE)
+            int contentHeight = TextUtils.splitsTotalHeight(newContent, MainUtil.MAX_CONTENT_BOUND);
+            if(contentHeight <= MainUtil.MAX_CONTENT_BOUND && newContent.length() < MainUtil.MAX_CHAR_PER_PAGE)
                 this.setContent(focus, newContent);
         }
     }
@@ -448,13 +439,13 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     private void updateTextLines(PageFocus focus) {
         int index = focus.ordinal();
         if(index < textCaches.length)
-            TextUtils.splits(textCaches[index], getContent(focus), MAX_CONTENT_BOUND);
+            TextUtils.splitsToLines(getContent(focus), MainUtil.MAX_CONTENT_BOUND, textCaches[index]);
     }
 
     private void updateAllTextsCaches() {
         for(int i = 0; i < textCaches.length; i++) {
             PageFocus focus = PageFocus.from(i);
-            textCaches[i] = TextUtils.splits(textCaches[i], getContent(focus), MAX_CONTENT_BOUND);
+            TextUtils.splitsToLines(getContent(focus), MainUtil.MAX_CONTENT_BOUND, textCaches[i]);
         }
     }
 
@@ -477,10 +468,10 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         this.buttons.clear();
         Keyboard.enableRepeatEvents(true);
         this.cursorPos = getContent(focus).length();
-        this.centerX = (this.width - IMAGE_WIDTH) / 2;
-        this.doubleCenterX = (this.width - DOUBLE_IMAGE_WIDTH) / 2;
-        this.centerY = (this.height - IMAGE_HEIGHT) / 2 - 10;
-        int buttonY = this.centerY + IMAGE_HEIGHT - 4;
+        this.centerX = (this.width - MainUtil.IMAGE_WIDTH) / 2;
+        this.doubleCenterX = (this.width - MainUtil.DOUBLE_IMAGE_WIDTH) / 2;
+        this.centerY = (this.height - MainUtil.IMAGE_HEIGHT) / 2 - 10;
+        int buttonY = this.centerY + MainUtil.IMAGE_HEIGHT - 4;
         int pageButtonY = this.centerY + 156;
         if(this.writable) {
             this.buttons.add(this.signButton = new ButtonWidget(3, this.width / 2 - 100, buttonY, 98, 20, MainUtil.translate("book.signButton")));

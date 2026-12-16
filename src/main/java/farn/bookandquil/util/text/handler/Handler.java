@@ -8,11 +8,4 @@ public interface Handler {
 
     boolean charAllowed(char c);
 
-    void forEachSplit(String text, int width, LineInsert insert);
-
-    @FunctionalInterface
-    interface LineInsert {
-        void apply(int start, int end);
-    }
-
 }

@@ -14,11 +14,11 @@ public class DoubleBookScreen extends BookScreen {
 
     @Override
     public void pageClick(int x, int y) {
-        int fX = (this.width - DOUBLE_IMAGE_WIDTH) / 2;
-        int sX = fX + (DOUBLE_IMAGE_WIDTH / 2);
+        int fX = (this.width - MainUtil.DOUBLE_IMAGE_WIDTH) / 2;
+        int sX = fX + (MainUtil.DOUBLE_IMAGE_WIDTH / 2);
         int yMin = this.centerY;
-        int pageWidth = DOUBLE_IMAGE_WIDTH / 2;
-        int yMax = yMin + IMAGE_HEIGHT;
+        int pageWidth = MainUtil.DOUBLE_IMAGE_WIDTH / 2;
+        int yMax = yMin + MainUtil.IMAGE_HEIGHT;
         if(x >= fX && x < fX + pageWidth && y >= yMin && y < yMax) {
             this.focus = PageFocus.FIRST;
         } else if(x >= sX && x < sX + pageWidth && y >= yMin && y < yMax) {
@@ -38,7 +38,7 @@ public class DoubleBookScreen extends BookScreen {
         if(focus == PageFocus.FIRST)
             return this.doubleCenterX + 42;
         else if(focus == PageFocus.SECOND)
-            return this.doubleCenterX + DOUBLE_IMAGE_WIDTH - 156;
+            return this.doubleCenterX + MainUtil.DOUBLE_IMAGE_WIDTH - 156;
         else
             return this.centerX + 36;
     }
@@ -121,13 +121,13 @@ public class DoubleBookScreen extends BookScreen {
         int indicatorWidth = this.textRenderer.getWidth(pageIndicator2);
         this.textRenderer.draw(pageIndicator1, this.doubleCenterX + 44, this.centerY + 18, 0);
         this.drawPageContent(content1, contentXStart(PageFocus.FIRST), PageFocus.FIRST);
-        this.textRenderer.draw(pageIndicator2, this.doubleCenterX - indicatorWidth + DOUBLE_IMAGE_WIDTH - 44, this.centerY + 18, 0);
+        this.textRenderer.draw(pageIndicator2, this.doubleCenterX - indicatorWidth + MainUtil.DOUBLE_IMAGE_WIDTH - 44, this.centerY + 18, 0);
         this.drawPageContent(content2, contentXStart(PageFocus.SECOND), PageFocus.SECOND);
     }
 
     public void bindBookCoverTexture() {
         this.minecraft.textureManager.bindTexture(this.minecraft.textureManager.getTextureId("/assets/bookandquill/gui/title_book.png"));
-        this.drawTexture(this.centerX, this.centerY + 2, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
+        this.drawTexture(this.centerX, this.centerY + 2, 0, 0, MainUtil.IMAGE_WIDTH, MainUtil.IMAGE_HEIGHT);
     }
 
     public void bindBookTexture() {
@@ -135,8 +135,8 @@ public class DoubleBookScreen extends BookScreen {
         final int y = this.centerY + 2;
         final int u = 0;
         final int v = 0;
-        final int width = DOUBLE_IMAGE_WIDTH;
-        final int height = IMAGE_HEIGHT;
+        final int width = MainUtil.DOUBLE_IMAGE_WIDTH;
+        final int height = MainUtil.IMAGE_HEIGHT;
         float xNormal = 1F / width;
         float yNormal = 1F / height;
 

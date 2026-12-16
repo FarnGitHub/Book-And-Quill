@@ -4,6 +4,7 @@ import farn.bookandquil.BookAndQuill;
 import farn.bookandquil.util.MainUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtList;
@@ -52,14 +53,7 @@ public class BookContentC2SPacket extends Packet
     public void write(DataOutputStream out) {
         try {
             out.writeInt(slot);
-            DataOutputStream outputStream = new DataOutputStream(out);
-            list.write(outputStream);
-            try {
-                outputStream.flush();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-            length = outputStream.size();
+            length = MainUtil.writeNbtList(out, list);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -67,23 +61,20 @@ public class BookContentC2SPacket extends Packet
 
     @Override
     public int size() {
-        return length;
+        return 4 + length;
     }
 
     @Override
     public void apply(NetworkHandler handler) {
-        SideUtil.run(
-                () -> {},
-                () -> handleServer(handler)
-        );
+        if(FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER)
+            handleServer(handler);
     }
 
     @Environment(EnvType.SERVER)
     public void handleServer(NetworkHandler handler) {
         PlayerEntity player = PlayerHelper.getPlayerFromPacketHandler(handler);
         ItemStack stack = player.inventory.getStack(slot);
-        if (stack != null && stack.itemId == BookAndQuill.BOOK_AND_QUILL.id
-                && MainUtil.validContent(list))
+        if (MainUtil.validBookAndQuill(stack, list))
             stack.getStationNbt().put("pages", list);
     }
 

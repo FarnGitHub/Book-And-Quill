@@ -88,12 +88,12 @@ public class ClassicBookScreen extends BookScreen {
         String content = getContent(PageFocus.FIRST);
 
         int pageIndiWidth = this.textRenderer.getWidth(pageIndicator);
-        this.textRenderer.draw(pageIndicator, this.centerX - pageIndiWidth + IMAGE_WIDTH - 44, this.centerY + 18, 0);
+        this.textRenderer.draw(pageIndicator, this.centerX - pageIndiWidth + MainUtil.IMAGE_WIDTH - 44, this.centerY + 18, 0);
         this.drawPageContent(content, contentXStart(PageFocus.FIRST), PageFocus.FIRST);
     }
 
     public void bindBookTexture() {
         this.minecraft.textureManager.bindTexture(this.minecraft.textureManager.getTextureId("/assets/bookandquill/gui/legacy_book.png"));
-        this.drawTexture(this.centerX, this.centerY + 2, 0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
+        this.drawTexture(this.centerX, this.centerY + 2, 0, 0, MainUtil.IMAGE_WIDTH, MainUtil.IMAGE_HEIGHT);
     }
 }
