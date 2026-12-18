@@ -39,8 +39,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     private int currentPage = 0;
     private int tick;
     protected boolean cursorFlag;
-    public List<TextBoxWidget> textBoxWidgets = new ArrayList<>();
 
+    public List<TextBoxWidget> textBoxWidgets = new ArrayList<>();
     protected PageButtonWidget nextButton;
     protected PageButtonWidget previousButton;
     protected ButtonWidget doneButton;
