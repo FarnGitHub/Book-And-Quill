@@ -24,12 +24,11 @@ public class DoubleBookScreen extends BookScreen {
 
     @Override
     public int contentMinX(int type) {
-        if(type == 0)
-            return this.doubleCenterX + 42;
-        else if(type == 1)
-            return this.doubleCenterX + MainUtil.DOUBLE_IMAGE_WIDTH - 156;
-        else
-            return this.centerX + 36;
+        return switch (type) {
+            case 0 -> this.doubleCenterX + 42;
+            case 1 -> this.doubleCenterX + MainUtil.DOUBLE_IMAGE_WIDTH - 156;
+            default -> this.centerX + 36;
+        };
     }
 
     @Override
@@ -124,17 +123,15 @@ public class DoubleBookScreen extends BookScreen {
         final int y = this.centerY + 2;
         final int u = 0;
         final int v = 0;
-        final int width = MainUtil.DOUBLE_IMAGE_WIDTH;
-        final int height = MainUtil.IMAGE_HEIGHT;
-        float xNormal = 1F / width;
-        float yNormal = 1F / height;
+        float xNormal = 1F / MainUtil.DOUBLE_IMAGE_WIDTH;
+        float yNormal = 1F / MainUtil.IMAGE_HEIGHT;
 
         this.minecraft.textureManager.bindTexture(this.minecraft.textureManager.getTextureId("/assets/bookandquill/gui/double_book.png"));
         Tessellator tess = Tessellator.INSTANCE;
         tess.startQuads();
-        tess.vertex(x, y + height, this.zOffset, u * xNormal, v + height * yNormal);
-        tess.vertex(x + width, y + height, this.zOffset, u + width * xNormal, v + height * yNormal);
-        tess.vertex(x + width, y, this.zOffset, u + width * xNormal, v * yNormal);
+        tess.vertex(x, y + MainUtil.IMAGE_HEIGHT, this.zOffset, u * xNormal, v + MainUtil.IMAGE_HEIGHT * yNormal);
+        tess.vertex(x + MainUtil.DOUBLE_IMAGE_WIDTH, y + MainUtil.IMAGE_HEIGHT, this.zOffset, u + MainUtil.DOUBLE_IMAGE_WIDTH * xNormal, v + MainUtil.IMAGE_HEIGHT * yNormal);
+        tess.vertex(x + MainUtil.DOUBLE_IMAGE_WIDTH, y, this.zOffset, u + MainUtil.DOUBLE_IMAGE_WIDTH * xNormal, v * yNormal);
         tess.vertex(x, y, this.zOffset, u * xNormal, v * yNormal);
         tess.draw();
     }
