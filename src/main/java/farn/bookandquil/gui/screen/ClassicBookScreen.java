@@ -1,7 +1,6 @@
 package farn.bookandquil.gui.screen;
 
 import farn.bookandquil.util.MainUtil;
-import farn.bookandquil.util.PageFocus;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 
@@ -12,16 +11,41 @@ public class ClassicBookScreen extends BookScreen {
     }
 
     @Override
+    public void addTextBox() {
+        this.addTextBox(0);
+    }
+
+    @Override
     public int pageDisplayInScreen() {
         return 1;
     }
 
     @Override
+    public int contentMinX(int type) {
+        return this.centerX + 36;
+    }
+
+    @Override
+    public int contentMinY(int type) {
+        return this.centerY + 34;
+    }
+
+    @Override
+    public int contentWidth(int type) {
+        return 116;
+    }
+
+    @Override
+    public int contentHeight(int type) {
+        return 118;
+    }
+
+    @Override
     public void renderBookCover() {
         this.bindBookTexture();
-        int contentXStart = contentXStart(PageFocus.UNFOCUS);
-        int contentYStart = contentYStart(PageFocus.UNFOCUS);
-        int contentWidth = contentWidth(PageFocus.UNFOCUS);
+        int contentXStart = contentMinX(-1);
+        int contentYStart = contentMinY(-1);
+        int contentWidth = contentWidth(-1);
         String title = this.getBookData().getString("title");
         if(title.isEmpty())
             title = MainUtil.translate("book.no.title");
@@ -38,31 +62,11 @@ public class ClassicBookScreen extends BookScreen {
     }
 
     @Override
-    public int contentXStart(PageFocus focus) {
-        return this.centerX + 36;
-    }
-
-    @Override
-    public int contentYStart(PageFocus focus) {
-        return this.centerY + 34;
-    }
-
-    @Override
-    public int contentWidth(PageFocus focus) {
-        return 116;
-    }
-
-    @Override
-    public void pageClick(int x, int y) {
-        this.focus = PageFocus.FIRST;
-    }
-
-    @Override
     public void renderSigning() {
         this.bindBookTexture();
-        int contentXStart = contentXStart(PageFocus.UNFOCUS);
-        int contentYStart = contentYStart(PageFocus.UNFOCUS);
-        int contentWidth = contentWidth(PageFocus.UNFOCUS);
+        int contentXStart = contentMinX(-1);
+        int contentYStart = contentMinY(-1);
+        int contentWidth = contentWidth(-1);
 
         String editTitle = MainUtil.translate("book.editTitle");
         int newTitleWidth = this.textRenderer.getWidth(editTitle);
@@ -85,11 +89,8 @@ public class ClassicBookScreen extends BookScreen {
     public void renderBook() {
         this.bindBookTexture();
         String pageIndicator = String.format(MainUtil.translate("book.pageIndicator"), this.getCurrentPage() + 1, this.totalPages);
-        String content = getContent(PageFocus.FIRST);
-
         int pageIndiWidth = this.textRenderer.getWidth(pageIndicator);
         this.textRenderer.draw(pageIndicator, this.centerX - pageIndiWidth + MainUtil.IMAGE_WIDTH - 44, this.centerY + 18, 0);
-        this.drawPageContent(content, contentXStart(PageFocus.FIRST), PageFocus.FIRST);
     }
 
     public void bindBookTexture() {

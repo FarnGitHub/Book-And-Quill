@@ -19,7 +19,6 @@ public class MainUtil {
     public static final int IMAGE_WIDTH = 192;
     public static final int IMAGE_HEIGHT = 192;
     public static final int DOUBLE_IMAGE_WIDTH = 344;
-    public static final int MAX_CONTENT_BOUND = 118;
     public static final int MAX_CHAR_PER_PAGE = 256;
     public static final int MAX_PAGE = 100;
     public static final int MAX_TITLE_LENGTH = 16;
@@ -76,9 +75,5 @@ public class MainUtil {
             throw new RuntimeException(e);
         }
         return outputStream.size();
-    }
-
-    public static int clamp(int value, int min, int max) {
-        return Math.min(Math.max(value, min), max);
     }
 }

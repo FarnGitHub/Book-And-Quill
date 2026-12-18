@@ -1,7 +1,5 @@
 package farn.bookandquil.gui.screen;
 
-import farn.bookandquil.util.PageFocus;
-
 public interface BookScreenImpl {
 
     int pageDisplayInScreen();
@@ -12,13 +10,15 @@ public interface BookScreenImpl {
 
     void renderBook();
 
-    int contentXStart(PageFocus focus);
+    int contentMinX(int type);
 
-    int contentYStart(PageFocus focus);
+    int contentMinY(int type);
 
-    int contentWidth(PageFocus focus);
+    int contentWidth(int type);
 
-    void pageClick(int x, int y);
+    int contentHeight(int type);
+
+    void addTextBox();
 
     void updateButton();
 }

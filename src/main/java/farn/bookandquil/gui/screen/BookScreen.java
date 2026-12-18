@@ -1,16 +1,14 @@
 package farn.bookandquil.gui.screen;
 
 import farn.bookandquil.BookAndQuill;
-import farn.bookandquil.gui.widget.PageButton;
+import farn.bookandquil.gui.widget.PageButtonWidget;
+import farn.bookandquil.gui.widget.TextBoxWidget;
 import farn.bookandquil.packet.BookContentC2SPacket;
 import farn.bookandquil.packet.SigningBookC2SPacket;
 import farn.bookandquil.util.MainUtil;
-import farn.bookandquil.util.PageFocus;
 import farn.bookandquil.util.text.TextUtils;
-import farn.bookandquil.util.text.TextLine;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.resource.language.TranslationStorage;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -19,14 +17,9 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
 import net.modificationstation.stationapi.api.network.packet.PacketHelper;
 import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 
-import java.awt.*;
-import java.awt.datatransfer.StringSelection;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 public abstract class BookScreen extends Screen implements BookScreenImpl {
@@ -42,24 +35,14 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     protected boolean signing;
     protected String title = "";
     protected NbtList pages;
-    protected PageFocus focus = PageFocus.FIRST;
     protected int totalPages;
     private int currentPage = 0;
-    @SuppressWarnings("unchecked")
-    public List<TextLine>[] textCaches = new List[pageDisplayInScreen()];
-
-    protected int selectionStartX = -1;
-    protected int selectionStartY = -1;
-    protected int selectionEndX = -1;
-    protected int selectionEndY = -1;
-    protected boolean selecting = false;
-    protected int cursorPos = 0;
-
-    protected boolean cursorFlag = false;
     private int tick;
+    protected boolean cursorFlag;
+    public List<TextBoxWidget> textBoxWidgets = new ArrayList<>();
 
-    protected PageButton nextButton;
-    protected PageButton previousButton;
+    protected PageButtonWidget nextButton;
+    protected PageButtonWidget previousButton;
     protected ButtonWidget doneButton;
     protected ButtonWidget signButton;
     protected ButtonWidget finalizeButton;
@@ -78,8 +61,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
             for (int i = 0; i < needToAdd; ++i)
                 this.pages.add(new NbtString(""));
         this.totalPages = this.pages.size();
-        Arrays.setAll(textCaches, index -> new ArrayList<>());
-        this.updateAllTextsCaches();
+        this.updateAllTextBox();
 
         if(!writable) {
             this.setCurrentPage(-1);
@@ -142,38 +124,17 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     @SuppressWarnings("SameParameterValue")
     protected void setCurrentPage(int page) {
         this.currentPage = page;
-        this.updateAllTextsCaches();
+        this.updateAllTextBox();
     }
 
     protected void pageForward() {
         this.currentPage += this.incrementBy(this.currentPage);
-        this.updateAllTextsCaches();
+        this.updateAllTextBox();
     }
 
     protected void pageBack() {
         this.currentPage -= this.incrementBy(this.currentPage);
-        this.updateAllTextsCaches();
-    }
-
-    protected void typeInBook(char character, int keycode) {
-        if (hasSelection() && character == '\u0003') {
-            this.copyFromSelected();
-        } else if (character == '\u0016') {
-            this.addContent(Screen.getClipboard(), false);
-        } else {
-            switch(keycode) {
-                case Keyboard.KEY_BACK:
-                    this.removeContent();
-                    return;
-                case Keyboard.KEY_RETURN:
-                    this.addContent("\n", hasSelection());
-                    return;
-                default:
-                    if(TextUtils.charAllowed(character)) {
-                        this.addContent(Character.toString(character), hasSelection());
-                    }
-            }
-        }
+        this.updateAllTextBox();
     }
 
     protected void typeInSigning(char character, int keyCode) {
@@ -201,62 +162,35 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         }
     }
 
-    protected String getContent(PageFocus focus) {
-        if(focus == null || focus == PageFocus.UNFOCUS)
-            return "";
+    protected void addTextBox(int type) {
+        TextBoxWidget widget = new TextBoxWidget(
+                this.contentMinX(type),
+                this.contentMinY(type),
+                this.contentWidth(type),
+                this.contentHeight(type)
+        );
+        widget.setMaxLength(MainUtil.MAX_CHAR_PER_PAGE);
+        widget.setTextRefresher(() -> this.getContent(type));
+        widget.refreshText();
+        widget.setTextChangeListener(textBox -> this.setContent(type, textBox.getText()));
+        this.textBoxWidgets.add(widget);
+    }
 
-        int page = this.getCurrentPage() + focus.ordinal();
+    protected String getContent(int type) {
+        int page = this.getCurrentPage() + type;
         if(page >= 0 && page < this.pages.size())
             return ((NbtString)this.pages.get(page)).value;
 
         return "";
     }
 
-    private void setContent(PageFocus focus, String content) {
-        int currentPage = this.getCurrentPage() + focus.ordinal();
+    protected void setContent(int type, String content) {
+        int currentPage = this.getCurrentPage() + type;
         if(currentPage >= 0 && currentPage < this.pages.size()) {
             ((NbtString)this.pages.get(currentPage)).value = content;
-            updateTextLines(focus);
             this.modified = true;
-            this.unSelected();
         }
     }
-
-    private void addContent(String text, boolean selection) {
-        String prevContent = this.getContent(focus);
-        if(selection)
-            deleteSelection(focus);
-        this.cursorPos = MainUtil.clamp(this.cursorPos, 0, prevContent.length());
-        String newContent = prevContent.substring(0, cursorPos) + text + prevContent.substring(cursorPos);
-        this.cursorPos += text.length();
-        int contentHeight = TextUtils.splitsTotalHeight(newContent, MainUtil.MAX_CONTENT_BOUND);
-        if(contentHeight <= MainUtil.MAX_CONTENT_BOUND && newContent.length() < MainUtil.MAX_CHAR_PER_PAGE)
-            this.setContent(focus, newContent);
-    }
-
-    private void removeContent() {
-        if(hasSelection())
-            deleteSelection(this.focus);
-        else if(this.cursorPos > 0) {
-            String prevContent = this.getContent(focus);
-            this.cursorPos = MainUtil.clamp(this.cursorPos, 0, prevContent.length());
-            String newContent = prevContent.substring(0, cursorPos - 1) + prevContent.substring(cursorPos);
-            this.cursorPos -= 1;
-            int contentHeight = TextUtils.splitsTotalHeight(newContent, MainUtil.MAX_CONTENT_BOUND);
-            if(contentHeight <= MainUtil.MAX_CONTENT_BOUND && newContent.length() < MainUtil.MAX_CHAR_PER_PAGE)
-                this.setContent(focus, newContent);
-        }
-    }
-
-    private void deleteSelection(PageFocus focus) {
-        String message = this.getContent(focus);
-        int lo = getSelectionMin();
-        int hi = getSelectionMax();
-        this.setContent(focus, message.substring(0, lo) + message.substring(hi));
-        this.cursorPos = lo;
-        unSelected();
-    }
-
 
     protected int incrementBy(int integer) {
         return incrementBy(integer, false);
@@ -272,180 +206,22 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
          return this.totalPages + incrementBy(this.totalPages, true);
     }
 
-    protected boolean hasSelection() {
-        return this.selectionStartX >= 0
-                && this.selectionStartY >= 0
-                && this.selectionEndX >= 0
-                && this.selectionEndY >= 0
-                && (this.selectionStartX != this.selectionEndX
-                || this.selectionStartY != this.selectionEndY);
-    }
-
-
-    protected int getSelectionStart() {
-        return getIndexAt(this.selectionStartX, this.selectionStartY);
-    }
-
-    protected int getSelectionEnd() {
-        return getIndexAt(this.selectionEndX, this.selectionEndY);
-    }
-
-    protected int getSelectionMin() {
-        return Math.min(getSelectionStart(), getSelectionEnd());
-    }
-
-    protected int getSelectionMax() {
-        return Math.max(getSelectionStart(), getSelectionEnd());
-    }
-
-    protected String getSelectedText() {
-        if (!hasSelection())
-            return "";
-
-        String content = getContent(this.focus);
-
-        int start = getSelectionMin();
-        int end = Math.min(getSelectionMax(), content.length());
-
-        if (start >= end)
-            return "";
-
-        return content.substring(start, end);
-    }
-
-    protected void unSelected() {
-        this.selecting = false;
-        this.selectionStartX = -1;
-        this.selectionStartY = -1;
-        this.selectionEndX = -1;
-        this.selectionEndY = -1;
-    }
-
-    protected void updateSelection(int mouseX, int mouseY) {
-        this.selectionEndX = mouseX;
-        this.selectionEndY = mouseY;
-        this.cursorPos = getIndexAt(mouseX, mouseY);
-    }
-
-    protected int getIndexAt(int mouseX, int mouseY) {
-        List<TextLine> lines = getTextLines(this.focus);
-
-        if (lines.isEmpty())
-            return 0;
-
-        int lineIndex = (mouseY - contentYStart(this.focus)) / 8;
-
-        if (lineIndex < 0)
-            return 0;
-
-        String content = getContent(this.focus);
-        if (lineIndex >= lines.size())
-            return content.length();
-
-        TextLine line = lines.get(lineIndex);
-
-        int relativeX = mouseX - contentXStart(this.focus);
-
-        if (relativeX <= 0)
-            return line.start();
-
-        for (int i = 0; i < line.text().length(); i++) {
-            int previousWidth = i == 0 ? 0 : this.textRenderer.getWidth(line.text().substring(0, i));
-
-            int characterWidth = this.textRenderer.getWidth(line.text().substring(0, i + 1));
-
-            if (relativeX < (previousWidth + characterWidth) / 2) {
-                return line.start() + i;
-            }
+    private void updateAllTextBox() {
+        for(TextBoxWidget textBoxWidget : textBoxWidgets) {
+            textBoxWidget.refreshText();
         }
-
-        return line.end();
     }
 
-    protected void drawPageContent(String content, int x, PageFocus focus) {
-        int cursorX = contentXStart(focus);
-        int cursorY = contentYStart(focus);
-        List<TextLine> lines = getTextLines(focus);
-        if(lines == null) return;
-        for (int i = 0; i < lines.size(); i++) {
-            TextLine line = lines.get(i);
-            int lineY = contentYStart(focus) + i * TextUtils.heightOf(line.text());
-            this.textRenderer.draw(line.text(),x,lineY,0);
-            if(this.focus == focus) {
-                if (hasSelection() && getSelectionMax() >= line.start() && getSelectionMin() <= line.end()) {
-                    int selectedStart = Math.max(getSelectionMin(), line.start());
-                    int selectedEnd = Math.min(getSelectionMax(), line.end());
-                    int startOffset = Math.max(0, Math.min(selectedStart - line.start(), line.text().length()));
-                    int endOffset = Math.max(0, Math.min(selectedEnd - line.start(), line.text().length()));
-                    String before = line.text().substring(0, startOffset);
-                    String selected = line.text().substring(startOffset, endOffset);
-                    int highlightX = contentXStart(focus) + TextUtils.widthOf(before);
-                    int highlightWidth = TextUtils.widthOf(selected);
-                    this.renderHighlight(highlightX, lineY, highlightX + highlightWidth, lineY + TextUtils.heightOf(line.text()));
-                }
-
-                int cursor = MainUtil.clamp(this.cursorPos, 0, content.length());
-                if(cursor >= line.start() && cursor <= line.end()) {
-                    int offset = cursor - line.start();
-                    String beforeC = line.text().substring(0, offset);
-                    cursorX = contentXStart(focus) + TextUtils.widthOf(beforeC);
-                    cursorY = lineY;
-                }
-            }
+    private void setTextboxEditable(boolean editable) {
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+            if(!editable) textBoxWidget.setFocused(false);
+            textBoxWidget.editable = editable;
         }
-
-        if(this.cursorFlag && this.writable && this.focus == focus)
-            this.fill(cursorX - 1, cursorY + 8, cursorX, cursorY, 0xFF808080);
     }
 
-    private void renderHighlight(int x1, int y1, int x2, int y2) {
-        if (x1 < x2) {
-            int ogX1 = x1;
-            x1 = x2;
-            x2 = ogX1;
-        }
-
-        if (y1 < y2) {
-            int ogY1 = y1;
-            y1 = y2;
-            y2 = ogY1;
-        }
-
-        Tessellator tess = Tessellator.INSTANCE;
-        GL11.glColor4f(0.0F, 0.5F, 1.0F, 1.0F);
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_COLOR_LOGIC_OP);
-        GL11.glLogicOp(GL11.GL_OR_REVERSE);
-        tess.startQuads();
-        tess.vertex(x1, y2, zOffset);
-        tess.vertex(x2, y2, zOffset);
-        tess.vertex(x2, y1, zOffset);
-        tess.vertex(x1, y1, zOffset);
-        tess.draw();
-        GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-    }
-
-    private void copyFromSelected() {
-        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(this.getSelectedText()), null);
-    }
-
-    private List<TextLine> getTextLines(PageFocus focus) {
-        int index = focus.ordinal();
-        return index < textCaches.length ?
-                textCaches[index] : Collections.emptyList();
-    }
-
-    private void updateTextLines(PageFocus focus) {
-        int index = focus.ordinal();
-        if(index < textCaches.length)
-            TextUtils.splitsToLines(getContent(focus), MainUtil.MAX_CONTENT_BOUND, textCaches[index]);
-    }
-
-    private void updateAllTextsCaches() {
-        for(int i = 0; i < textCaches.length; i++) {
-            PageFocus focus = PageFocus.from(i);
-            TextUtils.splitsToLines(getContent(focus), MainUtil.MAX_CONTENT_BOUND, textCaches[i]);
+    private void setTextboxVisible(boolean visible) {
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+            textBoxWidget.visible = visible;
         }
     }
 
@@ -454,6 +230,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         this.nextButton.visible = !this.signing && (this.getCurrentPage() < this.totalPages - 1 || this.writable);
         this.previousButton.visible =  !this.signing && (this.getCurrentPage() > 0 || this.getCurrentPage() > -1 && !writable);
         this.doneButton.visible = !this.writable || !this.signing;
+        this.setTextboxEditable(!this.signing && this.writable);
+        this.setTextboxVisible(!this.signing && this.getCurrentPage() > -1);
         if(this.writable) {
             this.signButton.visible = !this.signing;
             this.cancelButton.visible = this.signing;
@@ -467,7 +245,6 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     public void init() {
         this.buttons.clear();
         Keyboard.enableRepeatEvents(true);
-        this.cursorPos = getContent(focus).length();
         this.centerX = (this.width - MainUtil.IMAGE_WIDTH) / 2;
         this.doubleCenterX = (this.width - MainUtil.DOUBLE_IMAGE_WIDTH) / 2;
         this.centerY = (this.height - MainUtil.IMAGE_HEIGHT) / 2 - 10;
@@ -481,8 +258,10 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         } else
             this.buttons.add(this.doneButton = new ButtonWidget(0, this.width / 2 - 100, buttonY, 200, 20, TranslationStorage.getInstance().get("gui.done")));
 
-        this.buttons.add(this.nextButton = new PageButton(1, this.centerX + 120, pageButtonY, true));
-        this.buttons.add(this.previousButton = new PageButton(2, this.centerX + 38, pageButtonY, false));
+        this.buttons.add(this.nextButton = new PageButtonWidget(1, this.centerX + 120, pageButtonY, true));
+        this.buttons.add(this.previousButton = new PageButtonWidget(2, this.centerX + 38, pageButtonY, false));
+        this.textBoxWidgets.clear();
+        this.addTextBox();
         this.updateButton();
     }
 
@@ -496,14 +275,20 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         else
             renderBook();
 
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
+            textBoxWidget.render(mouseX, mouseY);
+
         super.render(mouseX, mouseY, tick);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if(++this.tick % 5 == 0)
+        if(++this.tick % 5 == 0) {
+            for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
+                textBoxWidget.toggleBlinkFlag();
             this.cursorFlag = !this.cursorFlag;
+        }
     }
 
     @Override
@@ -514,13 +299,10 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     @Override
     protected void keyPressed(char character, int keyCode) {
         super.keyPressed(character, keyCode);
-        if(this.writable) {
-            if(this.signing)
-                this.typeInSigning(character, keyCode);
-            else if(focus != PageFocus.UNFOCUS)
-                this.typeInBook(character, keyCode);
-        } else if(hasSelection() && character == '\u0003')
-            copyFromSelected();
+        if(this.writable && this.signing)
+            this.typeInSigning(character, keyCode);
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
+            textBoxWidget.keyPressed(character, keyCode);
     }
 
     @Override
@@ -531,8 +313,6 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
                 this.updateBookData(false);
             } else if(button.id == 3 && this.writable) {
                 this.signing = true;
-                this.focus = PageFocus.UNFOCUS;
-                this.unSelected();
             } else if(button.id == 1) {
                 int nextPage = this.getCurrentPage() + pageDisplayInScreen();
 
@@ -562,54 +342,21 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     @Override
-    protected void mouseClicked(int x, int y, int b) {
-        PageFocus prevFocus = focus;
-        if(this.signing)
-            this.focus = PageFocus.UNFOCUS;
-        else
-            this.pageClick(x, y);
-
-        if(prevFocus != this.focus)
-            this.unSelected();
-
-        if (b == 0 && this.focus != PageFocus.UNFOCUS) {
-            this.selectionStartX = x;
-            this.selectionStartY = y;
-            this.selectionEndX = x;
-            this.selectionEndY = y;
-            this.selecting = true;
-            this.cursorPos = getIndexAt(x, y);
+    protected void mouseClicked(int mouseX, int mouseY, int button) {
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+            textBoxWidget.mouseClicked(mouseX, mouseY, button);
         }
 
-        super.mouseClicked(x, y, b);
+        super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int button) {
-        if (button == 0) {
-            selecting = false;
+        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+            textBoxWidget.mouseReleased(mouseX, mouseY, button);
         }
 
         super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    @Override
-    public void onMouseEvent() {
-        super.onMouseEvent();
-
-        if (this.focus == PageFocus.UNFOCUS || !this.selecting)
-            return;
-
-        if (!Mouse.isButtonDown(0))
-            return;
-
-        if (Mouse.getEventDX() == 0 && Mouse.getEventDY() == 0)
-            return;
-
-        int mouseX = Mouse.getEventX() * this.width / this.minecraft.displayWidth;
-        int mouseY = this.height - Mouse.getEventY() * this.height / this.minecraft.displayHeight - 1;
-
-        this.updateSelection(mouseX, mouseY);
     }
 
     @Override

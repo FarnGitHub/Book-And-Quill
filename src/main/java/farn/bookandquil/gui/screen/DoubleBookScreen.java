@@ -1,7 +1,6 @@
 package farn.bookandquil.gui.screen;
 
 import farn.bookandquil.util.MainUtil;
-import farn.bookandquil.util.PageFocus;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -13,19 +12,9 @@ public class DoubleBookScreen extends BookScreen {
     }
 
     @Override
-    public void pageClick(int x, int y) {
-        int fX = (this.width - MainUtil.DOUBLE_IMAGE_WIDTH) / 2;
-        int sX = fX + (MainUtil.DOUBLE_IMAGE_WIDTH / 2);
-        int yMin = this.centerY;
-        int pageWidth = MainUtil.DOUBLE_IMAGE_WIDTH / 2;
-        int yMax = yMin + MainUtil.IMAGE_HEIGHT;
-        if(x >= fX && x < fX + pageWidth && y >= yMin && y < yMax) {
-            this.focus = PageFocus.FIRST;
-        } else if(x >= sX && x < sX + pageWidth && y >= yMin && y < yMax) {
-            this.focus = PageFocus.SECOND;
-        } else {
-            this.focus = PageFocus.UNFOCUS;
-        }
+    public void addTextBox() {
+        this.addTextBox(0);
+        this.addTextBox(1);
     }
 
     @Override
@@ -34,23 +23,28 @@ public class DoubleBookScreen extends BookScreen {
     }
 
     @Override
-    public int contentXStart(PageFocus focus) {
-        if(focus == PageFocus.FIRST)
+    public int contentMinX(int type) {
+        if(type == 0)
             return this.doubleCenterX + 42;
-        else if(focus == PageFocus.SECOND)
+        else if(type == 1)
             return this.doubleCenterX + MainUtil.DOUBLE_IMAGE_WIDTH - 156;
         else
             return this.centerX + 36;
     }
 
     @Override
-    public int contentYStart(PageFocus focus) {
+    public int contentMinY(int type) {
         return this.centerY + 34;
     }
 
     @Override
-    public int contentWidth(PageFocus focus) {
+    public int contentWidth(int type) {
         return 116;
+    }
+
+    @Override
+    public int contentHeight(int type) {
+        return 118;
     }
 
     @Override
@@ -66,9 +60,9 @@ public class DoubleBookScreen extends BookScreen {
     @Override
     public void renderBookCover() {
         this.bindBookCoverTexture();
-        int contentXStart = contentXStart(PageFocus.UNFOCUS);
-        int contentYStart = contentYStart(PageFocus.UNFOCUS);
-        int contentWidth = contentWidth(PageFocus.UNFOCUS);
+        int contentXStart = contentMinX(-1);
+        int contentYStart = contentMinY(-1);
+        int contentWidth = contentWidth(-1);
         String title = this.getBookData().getString("title");
         if(title.isEmpty()) {
             title = MainUtil.translate("book.no.title");
@@ -88,9 +82,9 @@ public class DoubleBookScreen extends BookScreen {
     @Override
     public void renderSigning() {
         this.bindBookCoverTexture();
-        int contentXStart = contentXStart(PageFocus.UNFOCUS);
-        int contentYStart = contentYStart(PageFocus.UNFOCUS);
-        int contentWidth = contentWidth(PageFocus.UNFOCUS);
+        int contentXStart = contentMinX(-1);
+        int contentYStart = contentMinY(-1);
+        int contentWidth = contentWidth(-1);
 
         String editTitle = MainUtil.translate("book.editTitle");
         int newTitleWidth = this.textRenderer.getWidth(editTitle);
@@ -115,14 +109,9 @@ public class DoubleBookScreen extends BookScreen {
         int total = getTotalDisplay();
         String pageIndicator1 = MainUtil.translate("book.pageIndicator", this.getCurrentPage() + 1, total);
         String pageIndicator2 = MainUtil.translate("book.pageIndicator", this.getCurrentPage() + 2, total);
-        String content1 = this.getContent(PageFocus.FIRST);
-        String content2 = this.getContent(PageFocus.SECOND);
-
         int indicatorWidth = this.textRenderer.getWidth(pageIndicator2);
         this.textRenderer.draw(pageIndicator1, this.doubleCenterX + 44, this.centerY + 18, 0);
-        this.drawPageContent(content1, contentXStart(PageFocus.FIRST), PageFocus.FIRST);
         this.textRenderer.draw(pageIndicator2, this.doubleCenterX - indicatorWidth + MainUtil.DOUBLE_IMAGE_WIDTH - 44, this.centerY + 18, 0);
-        this.drawPageContent(content2, contentXStart(PageFocus.SECOND), PageFocus.SECOND);
     }
 
     public void bindBookCoverTexture() {

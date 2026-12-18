@@ -4,11 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import org.lwjgl.opengl.GL11;
 
-public class PageButton extends ButtonWidget {
+public class PageButtonWidget extends ButtonWidget {
 	private final boolean nextButton;
 	private boolean altTexture;
 
-	public PageButton(int id, int x, int y, boolean next) {
+	public PageButtonWidget(int id, int x, int y, boolean next) {
 		super(id, x, y, 23, 13, "");
 		this.nextButton = next;
 	}
