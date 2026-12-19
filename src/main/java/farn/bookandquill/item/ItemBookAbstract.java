@@ -1,6 +1,6 @@
 package farn.bookandquill.item;
 
-import farn.bookandquill.gui.GuiBook;
+import farn.bookandquill.gui.screen.GuiBook;
 import net.minecraft.src.*;
 
 public abstract class ItemBookAbstract extends Item {

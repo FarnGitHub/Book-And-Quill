@@ -17,6 +17,13 @@ public class BookAndQuill {
     public static Item writableBook;
     public static Item writtenBook;
 
+    public static final int IMAGE_WIDTH = 192;
+    public static final int IMAGE_HEIGHT = 192;
+    public static final int DOUBLE_IMAGE_WIDTH = 344;
+    public static final int MAX_CHAR_PER_PAGE = 256;
+    public static final int MAX_PAGE = 100;
+    public static final int MAX_TITLE_LENGTH = 16;
+
     public static final String VERSION = "1.1";
     public static final String NAME = "Book And Quill";
     public static final String DESCRIPTION = "Add Book And Quill to b1.7.3";
@@ -68,13 +75,14 @@ public class BookAndQuill {
         }
     }
 
-    public static <T extends NBTBase> T copyOf(T tag) {
-        ByteArrayOutputStream byteOutput = new ByteArrayOutputStream();
-        DataOutputStream outputStream = new DataOutputStream(byteOutput);
-        NBTBase.writeTag(tag, outputStream);
-        byte[] data = byteOutput.toByteArray();
-        //noinspection unchecked
-        return (T)NBTBase.readTag(new DataInputStream(new ByteArrayInputStream(data)));
+    public static NBTTagList copyNbtStringList(NBTTagList original) {
+        NBTTagList copy = new NBTTagList();
+        for(int i = 0; i < original.tagCount(); i++) {
+            NBTBase tag = original.tagAt(i);
+            if(tag instanceof NBTTagString)
+                copy.setTag(new NBTTagString(tag.toString()));
+        }
+        return copy;
     }
 
     public static boolean hasClass(String className) {
@@ -103,12 +111,17 @@ public class BookAndQuill {
                 ModLoader.AddLocalization((String)set.getKey(), (String)set.getValue());
             }
         } catch (IOException e) {
+            //noinspection CallToPrintStackTrace
             e.printStackTrace();
         }
     }
 
-    public static int clamp(int value, int min, int max) {
-        return Math.min(Math.max(value, min), max);
+    public static String translate(String string) {
+        return StringTranslate.getInstance().translateKey("bookandquill." + string);
+    }
+
+    public static String translate(String string, Object... var1) {
+        return StringTranslate.getInstance().translateKeyFormat("bookandquill." + string, var1);
     }
 
 }
