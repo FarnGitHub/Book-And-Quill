@@ -3,8 +3,11 @@ package farn.bookandquil.gui.widget;
 import net.minecraft.client.Minecraft;
 
 public interface TextWidget {
-
     String getText();
+
+    void setText(String text);
+
+    void render(Minecraft mc, int mouseX, int mouseY);
 
     void keyPressed(char character, int keyCode);
 
@@ -13,6 +16,4 @@ public interface TextWidget {
     void mouseReleased(int mouseX, int mouseY, int button);
 
     void mouseDragged(int mouseX, int mouseY);
-
-    void render(Minecraft mc, int mouseX, int mouseY);
 }
