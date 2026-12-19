@@ -53,9 +53,12 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         this.book = book;
         this.writable = writable;
         this.pages = this.getBookData().getList("pages").copy();
-        int minPage = this.pageDisplayInScreen();
-        if(this.pages.size() < minPage)
-            for(int i = 0; i < minPage; i++)
+        int needToAdd = neededIncrement(
+                this.pages.size(),
+                this.pages.size() >= this.pageDisplayInScreen()
+        );
+        if(needToAdd > 0)
+            for (int i = 0; i < needToAdd; ++i)
                 this.pages.add(new NbtString(""));
         this.totalPages = this.pages.size();
 
