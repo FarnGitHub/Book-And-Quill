@@ -23,10 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class BookScreen extends Screen implements BookScreenImpl {
-    protected int centerX = 0;
-    protected int doubleCenterX = 0;
-    protected int centerY = 0;
-
     protected final PlayerEntity player;
     protected final ItemStack book;
     protected final boolean writable;
@@ -40,7 +36,11 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     private int tick;
     protected boolean cursorFlag;
 
-    public List<TextBoxWidget> textBoxWidgets = new ArrayList<>();
+    protected int centerX = 0;
+    protected int doubleCenterX = 0;
+    protected int centerY = 0;
+
+    public List<TextBoxWidget> textBoxs = new ArrayList<>();
     protected PageButtonWidget nextButton;
     protected PageButtonWidget previousButton;
     protected ButtonWidget doneButton;
@@ -53,20 +53,13 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         this.book = book;
         this.writable = writable;
         this.pages = this.getBookData().getList("pages").copy();
-        int needToAdd = incrementBy(
-                this.pages.size(),
-                this.pages.size() >= this.pageDisplayInScreen()
-        );
-        if(needToAdd > 0)
-            for (int i = 0; i < needToAdd; ++i)
+        int minPage = this.pageDisplayInScreen();
+        if(this.pages.size() < minPage)
+            for(int i = 0; i < minPage; i++)
                 this.pages.add(new NbtString(""));
         this.totalPages = this.pages.size();
-        this.updateAllTextBox();
 
-        if(!writable) {
-            this.setCurrentPage(-1);
-        }
-
+        if(!writable) this.setCurrentPage(-1);
     }
 
     public static BookScreen get(PlayerEntity player, ItemStack book, boolean writable) {
@@ -109,7 +102,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
 
     protected void newPage() {
         if(this.pages != null && this.pages.size() < MainUtil.MAX_PAGE) {
-            int increment = incrementBy(this.totalPages);
+            int increment = neededIncrement(this.totalPages);
             for(int i = 0; i < increment; ++i)
                 this.pages.add(new NbtString(""));
             this.totalPages += increment;
@@ -128,12 +121,12 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     protected void pageForward() {
-        this.currentPage += this.incrementBy(this.currentPage);
+        this.currentPage += this.neededIncrement(this.currentPage);
         this.updateAllTextBox();
     }
 
     protected void pageBack() {
-        this.currentPage -= this.incrementBy(this.currentPage);
+        this.currentPage -= this.neededIncrement(this.currentPage);
         this.updateAllTextBox();
     }
 
@@ -173,7 +166,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         widget.setTextRefresher(() -> this.getContent(type));
         widget.refreshText();
         widget.setTextChangeListener(textBox -> this.setContent(type, textBox.getText()));
-        this.textBoxWidgets.add(widget);
+        this.textBoxs.add(widget);
     }
 
     protected String getContent(int type) {
@@ -192,35 +185,35 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         }
     }
 
-    protected int incrementBy(int integer) {
-        return incrementBy(integer, false);
+    protected int neededIncrement(int integer) {
+        return neededIncrement(integer, false);
     }
 
-    protected int incrementBy(int integer, boolean accept0) {
+    protected int neededIncrement(int integer, boolean accept0) {
         int displayed = this.pageDisplayInScreen();
         int calculated = ((displayed - integer % displayed) % displayed);
         return calculated == 0 && !accept0 ? displayed : calculated;
     }
 
     protected int getTotalDisplay() {
-         return this.totalPages + incrementBy(this.totalPages, true);
+         return this.totalPages + this.neededIncrement(this.totalPages, true);
     }
 
     private void updateAllTextBox() {
-        for(TextBoxWidget textBoxWidget : textBoxWidgets) {
+        for(TextBoxWidget textBoxWidget : textBoxs) {
             textBoxWidget.refreshText();
         }
     }
 
     private void setTextboxEditable(boolean editable) {
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+        for(TextBoxWidget textBoxWidget : this.textBoxs) {
             if(!editable) textBoxWidget.setFocused(false);
             textBoxWidget.editable = editable;
         }
     }
 
     private void setTextboxVisible(boolean visible) {
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+        for(TextBoxWidget textBoxWidget : this.textBoxs) {
             textBoxWidget.visible = visible;
         }
     }
@@ -260,7 +253,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
 
         this.buttons.add(this.nextButton = new PageButtonWidget(1, this.centerX + 120, pageButtonY, true));
         this.buttons.add(this.previousButton = new PageButtonWidget(2, this.centerX + 38, pageButtonY, false));
-        this.textBoxWidgets.clear();
+        this.textBoxs.clear();
         this.addTextBox();
         this.updateButton();
     }
@@ -275,8 +268,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
         else
             renderBook();
 
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
-            textBoxWidget.render(mouseX, mouseY);
+        for(TextBoxWidget textBoxWidget : this.textBoxs)
+            textBoxWidget.render(this.minecraft, mouseX, mouseY);
 
         super.render(mouseX, mouseY, tick);
     }
@@ -285,7 +278,7 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     public void tick() {
         super.tick();
         if(++this.tick % 5 == 0) {
-            for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
+            for(TextBoxWidget textBoxWidget : this.textBoxs)
                 textBoxWidget.toggleBlinkFlag();
             this.cursorFlag = !this.cursorFlag;
         }
@@ -297,16 +290,16 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     @Override
-    protected void keyPressed(char character, int keyCode) {
+    public void keyPressed(char character, int keyCode) {
         super.keyPressed(character, keyCode);
         if(this.writable && this.signing)
             this.typeInSigning(character, keyCode);
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets)
+        for(TextBoxWidget textBoxWidget : this.textBoxs)
             textBoxWidget.keyPressed(character, keyCode);
     }
 
     @Override
-    protected void buttonClicked(ButtonWidget button) {
+    public void buttonClicked(ButtonWidget button) {
         if(button.visible && button.active) {
             if(button.id == 0) {
                 this.minecraft.setScreen(null);
@@ -342,8 +335,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     @Override
-    protected void mouseClicked(int mouseX, int mouseY, int button) {
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+    public void mouseClicked(int mouseX, int mouseY, int button) {
+        for(TextBoxWidget textBoxWidget : this.textBoxs) {
             textBoxWidget.mouseClicked(mouseX, mouseY, button);
         }
 
@@ -351,8 +344,8 @@ public abstract class BookScreen extends Screen implements BookScreenImpl {
     }
 
     @Override
-    protected void mouseReleased(int mouseX, int mouseY, int button) {
-        for(TextBoxWidget textBoxWidget : this.textBoxWidgets) {
+    public void mouseReleased(int mouseX, int mouseY, int button) {
+        for(TextBoxWidget textBoxWidget : this.textBoxs) {
             textBoxWidget.mouseReleased(mouseX, mouseY, button);
         }
 

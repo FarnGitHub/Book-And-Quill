@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-public class TextBoxWidget extends DrawContext {
+public class TextBoxWidget extends DrawContext implements TextWidget {
     private final int x;
     private final int y;
     private final int width;
@@ -48,25 +48,30 @@ public class TextBoxWidget extends DrawContext {
     }
 
     public void keyPressed(char character, int keyCode) {
-        if (this.visible && this.focused && this.editable) {
-            if (hasSelection() && character == '\u0003') {
-                this.copyFromSelected();
-            } else if (character == '\u0016') {
-                this.addText(Screen.getClipboard(), false);
-            } else {
-                switch(keyCode) {
-                    case Keyboard.KEY_BACK:
-                        this.backspace();
-                        return;
-                    case Keyboard.KEY_RETURN:
-                        this.addText("\n", hasSelection());
-                        return;
-                    default:
-                        if(TextUtils.charAllowed(character)) {
-                            this.addText(Character.toString(character), hasSelection());
-                        }
-                }
-            }
+        if(!this.visible || !this.focused) return;
+
+        if (hasSelection() && character == '\u0003'/*CTRL + C*/) {
+            this.copyFromSelected();
+            return;
+        }
+
+        if (!this.editable) return;
+
+        if (character == '\u0016'/*CTRL + V*/) {
+            this.insert(Screen.getClipboard(), false);
+            return;
+        }
+
+        switch(keyCode) {
+            case Keyboard.KEY_BACK, Keyboard.KEY_DELETE:
+                this.backspace();
+                return;
+            case Keyboard.KEY_RETURN:
+                this.insert("\n", hasSelection());
+                return;
+            default:
+                if(TextUtils.charAllowed(character))
+                    this.insert(Character.toString(character), hasSelection());
         }
     }
 
@@ -98,7 +103,7 @@ public class TextBoxWidget extends DrawContext {
         }
     }
 
-    public void render(int mouseX, int mouseY) {
+    public void render(Minecraft mc, int mouseX, int mouseY) {
         if(!visible) return;
 
         int cursorX = this.x;
@@ -107,7 +112,7 @@ public class TextBoxWidget extends DrawContext {
         for (int i = 0; i < lines.size(); i++) {
             TextLine line = lines.get(i);
             int lineY = this.y + i * TextUtils.heightOf(line.text());
-            Minecraft.INSTANCE.textRenderer.draw(line.text(),x,lineY,0);
+            mc.textRenderer.draw(line.text(),x,lineY,0);
             if(this.focused) {
                 this.mouseDragged(mouseX, mouseY);
                 if (hasSelection() && getSelectionMax() >= line.start() && getSelectionMin() <= line.end()) {
@@ -132,9 +137,8 @@ public class TextBoxWidget extends DrawContext {
             }
         }
 
-        if(this.blinkFlag && this.editable && this.focused)
+        if(this.focused && this.blinkFlag)
             this.fill(cursorX - 1, cursorY + 8, cursorX, cursorY, 0xFF808080);
-
     }
 
     public void setTextChangeListener(Consumer<TextBoxWidget> listener) {
@@ -152,6 +156,10 @@ public class TextBoxWidget extends DrawContext {
         }
     }
 
+    public String getText() {
+        return this.text;
+    }
+
     public void setText(String text) {
         this.setTextRaw(text);
         if(this.textChangeListener != null) textChangeListener.accept(this);
@@ -162,7 +170,7 @@ public class TextBoxWidget extends DrawContext {
         TextUtils.splitsToLines(this.text, this.width, this.getCachedLines());
     }
 
-    private void addText(String text, boolean selection) {
+    private void insert(String text, boolean selection) {
         String prevContent = this.getText();
         if(selection) deleteSelection();
         this.clampCursorPos(prevContent);
@@ -197,10 +205,6 @@ public class TextBoxWidget extends DrawContext {
         this.setText(message.substring(0, lo) + message.substring(hi));
         this.cursorPos = lo;
         this.unSelected();
-    }
-
-    public String getText() {
-        return this.text;
     }
 
     public List<TextLine> getCachedLines() {
